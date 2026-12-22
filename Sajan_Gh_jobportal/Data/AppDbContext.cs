@@ -87,11 +87,11 @@ namespace Sajan_Gh_jobportal.Data
         {
             var seedDate = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-            // Roles
+            // Roles (fixed ConcurrencyStamp so the model stays the same on every build)
             b.Entity<IdentityRole>().HasData(
-                new IdentityRole { Id = "role-admin", Name = "Admin", NormalizedName = "ADMIN" },
-                new IdentityRole { Id = "role-provider", Name = "JobProvider", NormalizedName = "JOBPROVIDER" },
-                new IdentityRole { Id = "role-seeker", Name = "JobSeeker", NormalizedName = "JOBSEEKER" });
+                new IdentityRole { Id = "role-admin", Name = "Admin", NormalizedName = "ADMIN", ConcurrencyStamp = "stamp-role-admin" },
+                new IdentityRole { Id = "role-provider", Name = "JobProvider", NormalizedName = "JOBPROVIDER", ConcurrencyStamp = "stamp-role-provider" },
+                new IdentityRole { Id = "role-seeker", Name = "JobSeeker", NormalizedName = "JOBSEEKER", ConcurrencyStamp = "stamp-role-seeker" });
 
             // Membership plans
             b.Entity<MembershipPlan>().HasData(
