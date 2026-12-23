@@ -1,20 +1,27 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Sajan_Gh_jobportal.Models;
-using System.Diagnostics;
+using Sajan_Gh_jobportal.Models.ViewModels;
+using Sajan_Gh_jobportal.Services.Interfaces;
 
 namespace Sajan_Gh_jobportal.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly IJobService _jobService;
+
+        public HomeController(IJobService jobService)
         {
-            return View();
+            _jobService = jobService;
         }
 
-        public IActionResult Privacy()
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var vm = new HomeViewModel { LatestJobs = await _jobService.GetLatestAsync(3) };
+            return View(vm);
         }
+
+        public IActionResult Privacy() => View();
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()

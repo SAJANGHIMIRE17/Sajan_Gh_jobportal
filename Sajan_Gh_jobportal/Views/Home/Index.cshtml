@@ -1,8 +1,41 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model Sajan_Gh_jobportal.Models.ViewModels.HomeViewModel
+@{
+    ViewData["Title"] = "Find your next job in Nepal";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="hero">
+    <div class="container">
+        <h1>Find the right job, close to home</h1>
+        <p class="lead mb-0">Search by keyword and city. Try "ktm" to see Kathmandu and nearby cities.</p>
+        <form asp-controller="Jobs" asp-action="Index" method="get" class="search-box">
+            <div class="row g-2">
+                <div class="col-md-5"><input name="Keyword" class="form-control" placeholder="Job title or keyword" /></div>
+                <div class="col-md-4"><input name="City" class="form-control" placeholder="City, for example ktm" /></div>
+                <div class="col-md-3 d-grid"><button class="btn btn-primary" type="submit">Search jobs</button></div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<div class="container">
+    <h4 class="mb-3">Latest jobs</h4>
+    @if (Model.LatestJobs.Count == 0)
+    {
+        <div class="empty-state">No jobs have been posted yet.</div>
+    }
+    else
+    {
+        foreach (var job in Model.LatestJobs)
+        {
+            <partial name="_JobCard" model="job" />
+        }
+    }
+
+    <div class="promo-banner d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+            <strong>Hiring? Your first 5 job listings are free.</strong><br />
+            After the 5th job you will need a membership to post more.
+        </div>
+        <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Register as a job provider</a>
+    </div>
 </div>

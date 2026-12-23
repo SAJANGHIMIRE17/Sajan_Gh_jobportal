@@ -4,6 +4,7 @@
     {
         Active,
         Expired,
-        Closed
+        Closed,
+        Deleted
     }
 }

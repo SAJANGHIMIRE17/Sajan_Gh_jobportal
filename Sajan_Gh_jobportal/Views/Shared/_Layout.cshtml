@@ -3,44 +3,52 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Elevate Workforce Solutions</title>
+    <title>@ViewData["Title"] - Elevate</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <nav class="navbar navbar-expand-lg navbar-light site-nav">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Elevate</a>
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index"><span class="brand-dot"></span>Elevate</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                    </ul>
-                    <ul class="navbar-nav align-items-lg-center">
-                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Jobs" asp-action="Index">Jobs</a></li>
+
+                        @if (User.IsInRole("JobProvider"))
                         {
-                            <li class="nav-item">
-                                <span class="navbar-text me-3">@User.Identity.Name</span>
-                            </li>
+                            @* PROVIDER LINKS *@
+                        }
+
+                        @if (User.IsInRole("JobSeeker"))
+                        {
+                            @* SEEKER LINKS *@
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            @* ADMIN LINKS *@
+                        }
+                    </ul>
+                    <ul class="navbar-nav ms-auto align-items-lg-center">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><span class="navbar-text me-3">@User.Identity.Name</span></li>
                             <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Logout</button>
                                 </form>
                             </li>
                         }
                         else
                         {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn btn-light btn-sm ms-lg-2" asp-controller="Account" asp-action="Register">Register</a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Login</a></li>
+                            <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" asp-controller="Account" asp-action="Register">Register</a></li>
                         }
                     </ul>
                 </div>
@@ -48,12 +56,15 @@
         </nav>
     </header>
 
-    <main role="main" class="container py-4">
+    <main role="main" class="pb-4">
         @RenderBody()
     </main>
 
-    <footer class="border-top text-muted py-3">
-        <div class="container">&copy; 2026 Elevate Workforce Solutions</div>
+    <footer class="site-footer">
+        <div class="container d-flex justify-content-between flex-wrap">
+            <span>Elevate Workforce Solutions &nbsp;|&nbsp; About &nbsp;|&nbsp; Contact &nbsp;|&nbsp; Privacy</span>
+            <span>&copy; 2026 Elevate Workforce Solutions</span>
+        </div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

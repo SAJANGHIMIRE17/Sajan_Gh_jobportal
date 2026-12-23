@@ -1,0 +1,95 @@
+﻿@using Sajan_Gh_jobportal.Models.Enums
+@using Sajan_Gh_jobportal.Models.ViewModels
+@model JobListViewModel
+@{
+    ViewData["Title"] = "Jobs";
+}
+
+@functions {
+    string PageUrl(int p, JobFilter f)
+    {
+        var qs = new List<string> { "page=" + p };
+        if (!string.IsNullOrWhiteSpace(f.Keyword)) qs.Add("Keyword=" + Uri.EscapeDataString(f.Keyword));
+        if (!string.IsNullOrWhiteSpace(f.City)) qs.Add("City=" + Uri.EscapeDataString(f.City));
+        if (f.MinSalary.HasValue) qs.Add("MinSalary=" + f.MinSalary.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var t in f.JobTypes) qs.Add("JobTypes=" + t);
+        return "/Jobs?" + string.Join("&", qs);
+    }
+}
+
+<div class="container">
+    <h3 class="mb-3">Jobs <small class="text-muted fs-6">(@Model.Result.TotalCount found)</small></h3>
+    <div class="row">
+        <div class="col-md-3">
+            <form method="get" asp-action="Index" class="panel mb-3">
+                <h6>Filters</h6>
+                <div class="mb-2">
+                    <label class="form-label small">Keyword</label>
+                    <input name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">City</label>
+                    <input name="City" value="@Model.Filter.City" class="form-control form-control-sm" placeholder="e.g. ktm" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small d-block">Job type</label>
+                    @foreach (var t in Enum.GetValues<JobType>())
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="JobTypes" value="@t" id="jt-@(t)"
+                            @(Model.Filter.JobTypes.Contains(t) ? "checked" : "") />
+                            <label class="form-check-label" for="jt-@(t)">@System.Text.RegularExpressions.Regex.Replace(t.ToString(), "(?<!^)([A-Z])", " $1")</label>
+                        </div>
+                    }
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Minimum salary (NPR)</label>
+                    <input name="MinSalary" type="number" value="@Model.Filter.MinSalary" class="form-control form-control-sm" />
+                </div>
+                <button class="btn btn-primary btn-sm w-100" type="submit">Apply filters</button>
+            </form>
+        </div>
+
+        <div class="col-md-9">
+            @if (!string.IsNullOrEmpty(Model.Result.Note))
+            {
+                <div class="alert alert-info">@Model.Result.Note</div>
+            }
+
+            @if (Model.Result.Items.Count == 0)
+            {
+                <div class="empty-state">
+                    <h5>No jobs found</h5>
+                    <p class="mb-0">Try a different keyword, search a neighbouring city or remove some filters.</p>
+                </div>
+            }
+            else
+            {
+                foreach (var job in Model.Result.Items)
+                {
+                    <partial name="_JobCard" model="job" />
+                }
+
+                if (Model.Result.TotalPages > 1)
+                {
+                    <nav>
+                        <ul class="pagination">
+                            <li class="page-item @(Model.Result.Page <= 1 ? "disabled" : "")">
+                                <a class="page-link" href="@PageUrl(Model.Result.Page - 1, Model.Filter)">Previous</a>
+                            </li>
+                            @for (var p = 1; p <= Model.Result.TotalPages; p++)
+                            {
+                                <li class="page-item @(p == Model.Result.Page ? "active" : "")">
+                                    <a class="page-link" href="@PageUrl(p, Model.Filter)">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.Result.Page >= Model.Result.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="@PageUrl(Model.Result.Page + 1, Model.Filter)">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            }
+        </div>
+    </div>
+</div>

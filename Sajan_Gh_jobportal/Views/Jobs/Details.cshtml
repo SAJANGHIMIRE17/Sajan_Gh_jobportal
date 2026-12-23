@@ -1,0 +1,54 @@
+﻿@model Sajan_Gh_jobportal.Models.ViewModels.JobDetailsViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="container">
+    <a asp-action="Index" class="small">&larr; Back to jobs</a>
+    <div class="row mt-2">
+        <div class="col-md-8">
+            <div class="panel mb-3">
+                <h3>@Model.Title</h3>
+                <div class="text-muted mb-2">@Model.CompanyName &middot; @Model.City</div>
+                <span class="chip ms-0">@Model.JobTypeText</span>
+                <span class="chip">@Model.Category</span>
+                <h6 class="mt-4">Job description</h6>
+                <p>@Model.Description</p>
+                @if (Model.Skills.Count > 0)
+                {
+                    <h6>Skills needed</h6>
+                    foreach (var s in Model.Skills)
+                    {
+
+                        <span class="chip chip-feature ms-0 me-1">@s</span>
+                    }
+                }
+            </div>
+            <div class="panel">
+                <h6>About @Model.CompanyName</h6>
+                <p class="mb-0">@Model.CompanyDescription</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="panel">
+                <h5>@Model.SalaryText</h5>
+                <p class="small text-muted mb-1">Openings: @Model.Openings</p>
+                <p class="small text-muted">Apply before @Model.Deadline.ToString("dd MMM yyyy")</p>
+                @if (!Model.IsOpen)
+                {
+                    <div class="alert alert-secondary mb-0">This job is closed.</div>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="btn btn-primary w-100" asp-controller="Account" asp-action="Login"
+                       asp-route-returnUrl="@Context.Request.Path">Login to apply</a>
+                }
+                else
+                {
+                    @* APPLY BUTTON: replaced in Sprint 4 *@
+                    <a class="btn btn-primary w-100 disabled" href="#">Apply now</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

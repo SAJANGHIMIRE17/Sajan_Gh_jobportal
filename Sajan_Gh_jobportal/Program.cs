@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Sajan_Gh_jobportal.Data;
 using Sajan_Gh_jobportal.Models.Entities;
+using Sajan_Gh_jobportal.Services.Implementations;
+using Sajan_Gh_jobportal.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,7 +34,41 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+// Services (controllers use the interfaces, never the database directly)
+builder.Services.AddScoped<IJobService, JobService>();
+
 var app = builder.Build();
+
+// First admin account and demo data. The details come from user secrets, not from the code.
+using (var scope = app.Services.CreateScope())
+{
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+
+    var adminEmail = config["AdminSeed:Email"];
+    var adminPassword = config["AdminSeed:Password"];
+    if (!string.IsNullOrEmpty(adminEmail) && !string.IsNullOrEmpty(adminPassword)
+        && await userManager.FindByEmailAsync(adminEmail) == null)
+    {
+        var admin = new ApplicationUser
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            FullName = "System Administrator",
+            EmailConfirmed = true
+        };
+        var created = await userManager.CreateAsync(admin, adminPassword);
+        if (created.Succeeded)
+            await userManager.AddToRoleAsync(admin, "Admin");
+    }
+
+    var demoPassword = config["DemoData:Password"];
+    if (app.Environment.IsDevelopment() && !string.IsNullOrEmpty(demoPassword))
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await DemoDataSeeder.SeedAsync(db, userManager, demoPassword);
+    }
+}
 
 if (!app.Environment.IsDevelopment())
 {
