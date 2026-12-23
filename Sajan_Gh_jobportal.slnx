@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="Sajan_Gh_jobportal.Tests/Sajan_Gh_jobportal.Tests.csproj" Id="c6eec947-338f-4d44-901b-f8f708734c03" />
   <Project Path="Sajan_Gh_jobportal/Sajan_Gh_jobportal.csproj" />
 </Solution>

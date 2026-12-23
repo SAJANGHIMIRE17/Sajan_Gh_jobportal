@@ -14,4 +14,12 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<Compile Remove="Sajan_Gh_jobportal.Tests\**" />
+		<Content Remove="Sajan_Gh_jobportal.Tests\**" />
+		<EmbeddedResource Remove="Sajan_Gh_jobportal.Tests\**" />
+		<None Remove="Sajan_Gh_jobportal.Tests\**" />
+	</ItemGroup>
+
+	
 </Project>
