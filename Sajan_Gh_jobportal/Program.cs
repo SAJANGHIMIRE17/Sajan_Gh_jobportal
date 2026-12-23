@@ -41,6 +41,8 @@ builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<ICvStorage, CvStorage>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<ISeekerProfileService, SeekerProfileService>();
+builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+
 
 
 

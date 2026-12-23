@@ -10,10 +10,12 @@ namespace Sajan_Gh_jobportal.Controllers
     public class SeekerController : Controller
     {
         private readonly ISeekerProfileService _profiles;
+        private readonly IRecommendationService _recommendations;
 
-        public SeekerController(ISeekerProfileService profiles)
+        public SeekerController(ISeekerProfileService profiles, IRecommendationService recommendations)
         {
             _profiles = profiles;
+            _recommendations = recommendations;
         }
 
         [HttpGet]
@@ -40,6 +42,11 @@ namespace Sajan_Gh_jobportal.Controllers
 
             await _profiles.PrepareAsync(UserId(), vm);
             return View(vm);
+        }
+
+        public async Task<IActionResult> Recommended()
+        {
+            return View(await _recommendations.GetForSeekerAsync(UserId(), 10));
         }
 
         private string UserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";

@@ -4,6 +4,7 @@ using Sajan_Gh_jobportal.Data;
 using Sajan_Gh_jobportal.Models.Entities;
 using Sajan_Gh_jobportal.Models.Enums;
 using Sajan_Gh_jobportal.Models.ViewModels;
+using Sajan_Gh_jobportal.Services.Helpers;
 using Sajan_Gh_jobportal.Services.Interfaces;
 
 namespace Sajan_Gh_jobportal.Services.Implementations
@@ -53,48 +54,146 @@ namespace Sajan_Gh_jobportal.Services.Implementations
         {
             var query = FilteredOpenJobs(filter);
 
-            if (!string.IsNullOrWhiteSpace(filter.City))
+            // No city typed: simple paging, featured jobs first, then the newest
+            if (string.IsNullOrWhiteSpace(filter.City))
             {
-                // Works for every city. Short names such as "ktm" come from the Aliases column.
-                // Nearby cities are added in Sprint 5.
-                var c = filter.City.Trim().ToLower();
-                var locationIds = await _db.Locations
-                    .Where(l => l.City.ToLower() == c
-                             || ("," + l.Aliases.ToLower() + ",").Contains("," + c + ",")
-                             || l.City.ToLower().Contains(c))
-                    .Select(l => l.Id)
+                var total = await query.CountAsync();
+                var items = await query
+                    .OrderByDescending(j => j.IsFeatured)
+                    .ThenByDescending(j => j.PostedAt)
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .Select(j => new JobCardViewModel
+                    {
+                        Id = j.Id,
+                        Title = j.Title,
+                        CompanyName = j.Company!.Name,
+                        City = j.Location!.City,
+                        JobType = j.JobType,
+                        SalaryMin = j.SalaryMin,
+                        SalaryMax = j.SalaryMax,
+                        PostedAt = j.PostedAt,
+                        IsFeatured = j.IsFeatured
+                    })
                     .ToListAsync();
-                query = query.Where(j => locationIds.Contains(j.LocationId));
+
+                return new PagedResult<JobCardViewModel>
+                {
+                    Items = items,
+                    Page = page,
+                    PageSize = pageSize,
+                    TotalCount = total
+                };
             }
 
-            var total = await query.CountAsync();
-
-            var items = await query
-                .OrderByDescending(j => j.IsFeatured)
-                .ThenByDescending(j => j.PostedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(j => new JobCardViewModel
+            // STEP 1: find the city the user typed (its name, an alias such as "ktm", or the start of a name)
+            var locations = await _db.Locations.AsNoTracking().ToListAsync();
+            var origin = FindLocation(locations, filter.City);
+            if (origin == null)
+            {
+                return new PagedResult<JobCardViewModel>
                 {
-                    Id = j.Id,
-                    Title = j.Title,
+                    Page = page,
+                    PageSize = pageSize,
+                    TotalCount = 0,
+                    Note = $"We could not find a city called \"{filter.City.Trim()}\". Check the spelling or leave the city empty."
+                };
+            }
+
+            // STEP 2: distance from that city to every city (Haversine formula), then keep the nearby ones
+            var distance = locations.ToDictionary(
+                l => l.Id,
+                l => GeoHelper.DistanceKm(origin.Latitude, origin.Longitude, l.Latitude, l.Longitude));
+            var nearbyIds = distance.Where(d => d.Value <= _radiusKm).Select(d => d.Key).ToList();
+
+            // STEP 3: open jobs in the searched city and in the nearby cities
+            var candidates = await query
+                .Where(j => nearbyIds.Contains(j.LocationId))
+                .Select(j => new
+                {
+                    j.Id,
+                    j.Title,
+                    j.Category,
+                    j.Description,
+                    j.LocationId,
+                    j.JobType,
+                    j.SalaryMin,
+                    j.SalaryMax,
+                    j.PostedAt,
+                    j.IsFeatured,
                     CompanyName = j.Company!.Name,
-                    City = j.Location!.City,
-                    JobType = j.JobType,
-                    SalaryMin = j.SalaryMin,
-                    SalaryMax = j.SalaryMax,
-                    PostedAt = j.PostedAt,
-                    IsFeatured = j.IsFeatured
+                    City = j.Location!.City
                 })
                 .ToListAsync();
 
+            // STEP 4: score every job. Score = 0.50 relevance + 0.35 proximity + 0.15 recency (+0.05 if featured)
+            var now = DateTime.UtcNow;
+            var keyword = filter.Keyword?.Trim().ToLower();
+            var ranked = candidates
+                .Select(c =>
+                {
+                    var km = distance[c.LocationId];
+                    var relevance = Relevance(keyword, c.Title, c.Category, c.Description);
+                    var proximity = Math.Max(0, 1 - km / _radiusKm);
+                    var recency = Math.Max(0, 1 - (now - c.PostedAt).TotalDays / 30.0);
+                    var score = 0.50 * relevance + 0.35 * proximity + 0.15 * recency + (c.IsFeatured ? 0.05 : 0);
+                    return new { Job = c, Km = km, Score = score };
+                })
+                .OrderByDescending(x => x.Score)
+                .ThenByDescending(x => x.Job.PostedAt)
+                .ToList();
+
+            // STEP 5: take the requested page
+            var pageItems = ranked
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new JobCardViewModel
+                {
+                    Id = x.Job.Id,
+                    Title = x.Job.Title,
+                    CompanyName = x.Job.CompanyName,
+                    City = x.Job.City,
+                    JobType = x.Job.JobType,
+                    SalaryMin = x.Job.SalaryMin,
+                    SalaryMax = x.Job.SalaryMax,
+                    PostedAt = x.Job.PostedAt,
+                    IsFeatured = x.Job.IsFeatured,
+                    DistanceKm = x.Job.LocationId == origin.Id ? null : x.Km
+                })
+                .ToList();
+
             return new PagedResult<JobCardViewModel>
             {
-                Items = items,
+                Items = pageItems,
                 Page = page,
                 PageSize = pageSize,
-                TotalCount = total
+                TotalCount = ranked.Count,
+                Note = ranked.Count == 0
+                    ? $"No jobs found in {origin.City} or in nearby cities within {_radiusKm:0} km."
+                    : $"Showing jobs in {origin.City} and nearby cities within {_radiusKm:0} km, best matches first."
             };
+        }
+
+        // Matches the typed text to a city: exact name, then alias, then start of name, then part of name
+        private static Location? FindLocation(List<Location> all, string text)
+        {
+            var t = text.Trim().ToLower();
+            return all.FirstOrDefault(l => l.City.ToLower() == t)
+                ?? all.FirstOrDefault(l => l.Aliases
+                       .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                       .Any(a => a.ToLower() == t))
+                ?? all.FirstOrDefault(l => l.City.ToLower().StartsWith(t))
+                ?? all.FirstOrDefault(l => l.City.ToLower().Contains(t));
+        }
+
+        // How well the keyword matches: title 1.0, category 0.7, description 0.4, no keyword 1.0
+        private static double Relevance(string? keyword, string title, string category, string description)
+        {
+            if (string.IsNullOrEmpty(keyword)) return 1.0;
+            if (title.ToLower().Contains(keyword)) return 1.0;
+            if (category.ToLower().Contains(keyword)) return 0.7;
+            if (description.ToLower().Contains(keyword)) return 0.4;
+            return 0.0;
         }
 
         public async Task<JobDetailsViewModel?> GetDetailsAsync(int id)

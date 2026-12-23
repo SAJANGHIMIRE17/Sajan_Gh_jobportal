@@ -32,6 +32,8 @@
                         @if (User.IsInRole("JobSeeker"))
                         {
                             @* SEEKER LINKS *@
+                            <li class="nav-item"><a class="nav-link" asp-controller="Seeker" asp-action="Recommended">Recommended</a></li>
+
                             <li class="nav-item"><a class="nav-link" asp-controller="Applications" asp-action="MyApplications">My applications</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="Seeker" asp-action="Profile">My profile</a></li>
 

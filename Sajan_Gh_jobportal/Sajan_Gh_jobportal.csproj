@@ -15,7 +15,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Folder Include="Services\Helpers\" />
 	  <Folder Include="Services\Payments\" />
 	</ItemGroup>
 
