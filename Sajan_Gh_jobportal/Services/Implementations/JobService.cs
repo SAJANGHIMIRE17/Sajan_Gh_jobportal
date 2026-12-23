@@ -1,5 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using Sajan_Gh_jobportal.Data;
+using Sajan_Gh_jobportal.Models.Entities;
 using Sajan_Gh_jobportal.Models.Enums;
 using Sajan_Gh_jobportal.Models.ViewModels;
 using Sajan_Gh_jobportal.Services.Interfaces;
@@ -9,13 +11,22 @@ namespace Sajan_Gh_jobportal.Services.Implementations
     public class JobService : IJobService
     {
         private readonly AppDbContext _db;
+        private readonly IMembershipService _membership;
+        private readonly double _radiusKm;
 
-        public JobService(AppDbContext db)
+        public JobService(AppDbContext db, IMembershipService membership, IConfiguration config)
         {
             _db = db;
+            _membership = membership;
+            // How far "nearby" means, in kilometres. Used by the search in Sprint 5.
+            var radius = config.GetValue<double?>("Search:NearbyRadiusKm") ?? 40;
+            _radiusKm = radius > 0 ? radius : 40;
         }
 
-        public async Task<PagedResult<JobCardViewModel>> GetPagedJobsAsync(JobFilter filter, int page, int pageSize)
+        // ---------- Reading jobs (everyone) ----------
+
+        // Open jobs that match the keyword, job type and salary filters
+        private IQueryable<Job> FilteredOpenJobs(JobFilter filter)
         {
             var now = DateTime.UtcNow;
             var query = _db.Jobs.AsNoTracking()
@@ -28,6 +39,19 @@ namespace Sajan_Gh_jobportal.Services.Implementations
                                       || j.Description.ToLower().Contains(k)
                                       || j.Category.ToLower().Contains(k));
             }
+
+            if (filter.JobTypes.Count > 0)
+                query = query.Where(j => filter.JobTypes.Contains(j.JobType));
+
+            if (filter.MinSalary.HasValue)
+                query = query.Where(j => j.SalaryMax >= filter.MinSalary.Value);
+
+            return query;
+        }
+
+        public async Task<PagedResult<JobCardViewModel>> GetPagedJobsAsync(JobFilter filter, int page, int pageSize)
+        {
+            var query = FilteredOpenJobs(filter);
 
             if (!string.IsNullOrWhiteSpace(filter.City))
             {
@@ -42,12 +66,6 @@ namespace Sajan_Gh_jobportal.Services.Implementations
                     .ToListAsync();
                 query = query.Where(j => locationIds.Contains(j.LocationId));
             }
-
-            if (filter.JobTypes.Count > 0)
-                query = query.Where(j => filter.JobTypes.Contains(j.JobType));
-
-            if (filter.MinSalary.HasValue)
-                query = query.Where(j => j.SalaryMax >= filter.MinSalary.Value);
 
             var total = await query.CountAsync();
 
@@ -110,6 +128,170 @@ namespace Sajan_Gh_jobportal.Services.Implementations
         {
             var result = await GetPagedJobsAsync(new JobFilter(), 1, count);
             return result.Items;
+        }
+
+        // ---------- Managing jobs (job providers) ----------
+
+        public async Task GetFormOptionsAsync(JobFormViewModel form)
+        {
+            form.Cities = await _db.Locations.AsNoTracking()
+                .OrderBy(l => l.City)
+                .Select(l => new SelectListItem { Value = l.Id.ToString(), Text = l.City })
+                .ToListAsync();
+
+            form.AllSkills = await _db.Skills.AsNoTracking()
+                .OrderBy(s => s.Name)
+                .Select(s => new SelectListItem { Value = s.Id.ToString(), Text = s.Name })
+                .ToListAsync();
+        }
+
+        public async Task<JobFormViewModel?> GetJobForEditAsync(int jobId, int companyId)
+        {
+            var job = await _db.Jobs.AsNoTracking()
+                .Include(j => j.Skills)
+                .FirstOrDefaultAsync(j => j.Id == jobId && j.CompanyId == companyId && j.Status != JobStatus.Deleted);
+            if (job == null) return null;
+
+            return new JobFormViewModel
+            {
+                Id = job.Id,
+                Title = job.Title,
+                Category = job.Category,
+                Description = job.Description,
+                LocationId = job.LocationId,
+                JobType = job.JobType,
+                SalaryMin = job.SalaryMin,
+                SalaryMax = job.SalaryMax,
+                Openings = job.Openings,
+                Deadline = job.Deadline.Date,
+                IsFeatured = job.IsFeatured,
+                SelectedSkillIds = job.Skills.Select(s => s.SkillId).ToList()
+            };
+        }
+
+        public async Task<List<ProviderJobRow>> GetCompanyJobsAsync(int companyId)
+        {
+            return await _db.Jobs.AsNoTracking()
+                .Where(j => j.CompanyId == companyId && j.Status != JobStatus.Deleted)
+                .OrderByDescending(j => j.PostedAt)
+                .Select(j => new ProviderJobRow
+                {
+                    Id = j.Id,
+                    Title = j.Title,
+                    City = j.Location!.City,
+                    Deadline = j.Deadline,
+                    Status = j.Status,
+                    IsFeatured = j.IsFeatured,
+                    IsFreeListing = j.IsFreeListing,
+                    ApplicationCount = _db.JobApplications.Count(a => a.JobId == j.Id)
+                })
+                .ToListAsync();
+        }
+
+        public async Task<ServiceResult> CreateJobAsync(int companyId, JobFormViewModel form)
+        {
+            // The membership rules decide if this company may post and whether the job is free
+            var permission = await _membership.CanPostJobAsync(companyId);
+            if (!permission.Allowed) return ServiceResult.Fail(permission.Message);
+
+            if (!await _db.Locations.AnyAsync(l => l.Id == form.LocationId))
+                return ServiceResult.Fail("Please choose a valid city.");
+
+            var job = new Job
+            {
+                CompanyId = companyId,
+                Title = form.Title.Trim(),
+                Category = form.Category.Trim(),
+                Description = form.Description.Trim(),
+                LocationId = form.LocationId,
+                JobType = form.JobType,
+                SalaryMin = form.SalaryMin,
+                SalaryMax = form.SalaryMax,
+                Openings = form.Openings,
+                PostedAt = DateTime.UtcNow,
+                Deadline = EndOfDayUtc(form.Deadline),
+                Status = JobStatus.Active,
+                IsFeatured = form.IsFeatured && permission.CanFeature,
+                IsFreeListing = permission.IsFree
+            };
+
+            await AttachSkillsAsync(job, form.SelectedSkillIds);
+
+            _db.Jobs.Add(job);
+            await _db.SaveChangesAsync();
+            return ServiceResult.Ok(job.Id);
+        }
+
+        public async Task<ServiceResult> UpdateJobAsync(int companyId, JobFormViewModel form)
+        {
+            var job = await _db.Jobs.Include(j => j.Skills)
+                .FirstOrDefaultAsync(j => j.Id == form.Id && j.CompanyId == companyId && j.Status != JobStatus.Deleted);
+            if (job == null) return ServiceResult.Fail("Job not found.");
+
+            if (!await _db.Locations.AnyAsync(l => l.Id == form.LocationId))
+                return ServiceResult.Fail("Please choose a valid city.");
+
+            var membership = await _membership.GetActiveMembershipAsync(companyId);
+            var canFeature = membership?.Plan?.IncludesFeatured == true;
+
+            job.Title = form.Title.Trim();
+            job.Category = form.Category.Trim();
+            job.Description = form.Description.Trim();
+            job.LocationId = form.LocationId;
+            job.JobType = form.JobType;
+            job.SalaryMin = form.SalaryMin;
+            job.SalaryMax = form.SalaryMax;
+            job.Openings = form.Openings;
+            job.Deadline = EndOfDayUtc(form.Deadline);
+            job.IsFeatured = canFeature && form.IsFeatured;
+
+            _db.JobSkills.RemoveRange(job.Skills);
+            job.Skills.Clear();
+            await AttachSkillsAsync(job, form.SelectedSkillIds);
+
+            await _db.SaveChangesAsync();
+            return ServiceResult.Ok(job.Id);
+        }
+
+        public async Task<ServiceResult> CloseJobAsync(int jobId, int companyId)
+        {
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == jobId && j.CompanyId == companyId
+                                                             && j.Status != JobStatus.Deleted);
+            if (job == null) return ServiceResult.Fail("Job not found.");
+
+            job.Close();
+            await _db.SaveChangesAsync();
+            return ServiceResult.Ok();
+        }
+
+        // Soft delete: hidden from everyone, but still counted in the 5 free jobs
+        public async Task<ServiceResult> DeleteJobAsync(int jobId, int companyId)
+        {
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == jobId && j.CompanyId == companyId
+                                                             && j.Status != JobStatus.Deleted);
+            if (job == null) return ServiceResult.Fail("Job not found.");
+
+            job.Status = JobStatus.Deleted;
+            await _db.SaveChangesAsync();
+            return ServiceResult.Ok();
+        }
+
+        // ---------- Helpers ----------
+
+        // Npgsql only accepts UTC dates, so the deadline becomes 23:59:59 UTC on the chosen day
+        private static DateTime EndOfDayUtc(DateTime date)
+        {
+            return DateTime.SpecifyKind(date.Date.AddDays(1).AddSeconds(-1), DateTimeKind.Utc);
+        }
+
+        private async Task AttachSkillsAsync(Job job, List<int> skillIds)
+        {
+            var ids = skillIds.Distinct().ToList();
+            if (ids.Count == 0) return;
+
+            var validIds = await _db.Skills.Where(s => ids.Contains(s.Id)).Select(s => s.Id).ToListAsync();
+            foreach (var id in validIds)
+                job.Skills.Add(new JobSkill { SkillId = id });
         }
     }
 }

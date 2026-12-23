@@ -1,0 +1,101 @@
+﻿@using Sajan_Gh_jobportal.Models.Enums
+@model Sajan_Gh_jobportal.Models.ViewModels.JobFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Post a job" : "Edit job";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h3 class="mb-3">@(Model.Id == 0 ? "Post a job" : "Edit job")</h3>
+
+            @if (!string.IsNullOrEmpty(Model.QuotaText))
+            {
+                <div class="promo-banner mt-0">@Model.QuotaText</div>
+            }
+
+            <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" class="panel">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Category" class="form-label"></label>
+                        <input asp-for="Category" class="form-control" placeholder="e.g. IT, Finance, Sales" />
+                        <span asp-validation-for="Category" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="JobType" class="form-label"></label>
+                        <select asp-for="JobType" asp-items="Html.GetEnumSelectList<JobType>()" class="form-select"></select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" rows="6" class="form-control"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="LocationId" class="form-label"></label>
+                        <select asp-for="LocationId" asp-items="Model.Cities" class="form-select">
+                            <option value="0">Choose a city</option>
+                        </select>
+                        <span asp-validation-for="LocationId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Deadline" class="form-label"></label>
+                        <input asp-for="Deadline" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                        <span asp-validation-for="Deadline" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="SalaryMin" class="form-label"></label>
+                        <input asp-for="SalaryMin" class="form-control" />
+                        <span asp-validation-for="SalaryMin" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="SalaryMax" class="form-label"></label>
+                        <input asp-for="SalaryMax" class="form-control" />
+                        <span asp-validation-for="SalaryMax" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Openings" class="form-label"></label>
+                        <input asp-for="Openings" class="form-control" />
+                        <span asp-validation-for="Openings" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SelectedSkillIds" class="form-label"></label>
+                    <select asp-for="SelectedSkillIds" asp-items="Model.AllSkills" class="form-select" multiple size="8"></select>
+                    <div class="form-text">Hold Ctrl to choose more than one skill.</div>
+                </div>
+
+                @if (Model.CanFeature)
+                {
+                    <div class="form-check mb-3">
+                        <input asp-for="IsFeatured" class="form-check-input" />
+                        <label asp-for="IsFeatured" class="form-check-label"></label>
+                    </div>
+                }
+
+                <button type="submit" class="btn btn-primary">@(Model.Id == 0 ? "Post job" : "Save changes")</button>
+                <a asp-action="MyJobs" class="btn btn-link">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

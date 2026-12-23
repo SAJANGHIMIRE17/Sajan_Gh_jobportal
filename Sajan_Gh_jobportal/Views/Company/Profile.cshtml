@@ -1,0 +1,65 @@
+﻿@model Sajan_Gh_jobportal.Models.ViewModels.CompanyProfileViewModel
+@{
+    ViewData["Title"] = "Company profile";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <h3 class="mb-3">
+                Company profile
+                @if (Model.IsVerified)
+                {
+                    <span class="chip chip-feature">Verified</span>
+                }
+                else
+                {
+
+                    <span class="chip">Not verified yet</span>
+                }
+            </h3>
+
+            @if (TempData["Message"] != null)
+            {
+                <div class="alert alert-success">@TempData["Message"]</div>
+            }
+
+            <form method="post" class="panel">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Industry" class="form-label"></label>
+                    <input asp-for="Industry" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="LocationId" class="form-label"></label>
+                    <select asp-for="LocationId" asp-items="Model.Cities" class="form-select"></select>
+                    <span asp-validation-for="LocationId" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Address" class="form-label"></label>
+                    <input asp-for="Address" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Website" class="form-label"></label>
+                    <input asp-for="Website" class="form-control" placeholder="https://" />
+                    <span asp-validation-for="Website" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" rows="5" class="form-control"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Save profile</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

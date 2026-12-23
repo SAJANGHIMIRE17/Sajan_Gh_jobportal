@@ -36,6 +36,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 // Services (controllers use the interfaces, never the database directly)
 builder.Services.AddScoped<IJobService, JobService>();
+builder.Services.AddScoped<IMembershipService, MembershipService>();
+builder.Services.AddScoped<ICompanyService, CompanyService>();
+
 
 var app = builder.Build();
 
