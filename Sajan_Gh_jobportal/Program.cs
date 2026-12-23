@@ -51,6 +51,11 @@ builder.Services.AddHttpClient<IPaymentGateway, KhaltiPaymentGateway>(client =>
     client.BaseAddress = new Uri(baseUrl);
 });
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
+
+// Check the security stamp on every request, so a blocked user is signed out straight away
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero);
+
 
 
 

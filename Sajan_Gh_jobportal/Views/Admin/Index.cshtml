@@ -1,0 +1,19 @@
+﻿@model Sajan_Gh_jobportal.Models.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin dashboard";
+}
+
+<div class="container">
+    <h3 class="mb-3">Admin panel</h3>
+    <partial name="_AdminNav" />
+
+    <div class="row g-3">
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.TotalUsers</div>Users</div></div>
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.Providers</div>Job providers</div></div>
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.Seekers</div>Job seekers</div></div>
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.ActiveJobs</div>Active jobs</div></div>
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.Applications</div>Applications</div></div>
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.CompletedPayments</div>Completed payments</div></div>
+        <div class="col-6 col-md-3"><div class="stat-card"><div class="num">@Model.Revenue.ToString("N0")</div>Revenue (NPR)</div></div>
+    </div>
+</div>

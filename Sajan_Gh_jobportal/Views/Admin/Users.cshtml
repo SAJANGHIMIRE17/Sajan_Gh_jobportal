@@ -1,0 +1,44 @@
+﻿@model List<Sajan_Gh_jobportal.Models.ViewModels.AdminUserRow>
+@{ ViewData["Title"] = "Users"; }
+
+<div class="container">
+    <h3 class="mb-3">Admin panel</h3>
+    <partial name="_AdminNav" />
+
+    @if (TempData["Message"] != null) { <div class="alert alert-success">@TempData["Message"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+    <form method="get" asp-action="Users" class="d-flex gap-2 mb-3">
+        <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Search by name or email" />
+        <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+
+    <div class="panel table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td>@u.FullName</td>
+                    <td>@u.Email</td>
+                    <td>@u.Role</td>
+                    <td>@u.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td>@(u.IsActive ? "Active" : "Blocked")</td>
+                    <td class="text-end">
+                        @if (!u.IsAdmin)
+                        {
+                            <form asp-action="BlockUser" asp-route-id="@u.Id" asp-route-active="@(!u.IsActive)" asp-route-q="@ViewBag.Query" method="post" class="d-inline">
+                                <button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-primary")" type="submit">
+                                    @(u.IsActive ? "Block" : "Unblock")
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted mt-2">Showing up to 200 users.</p>
+</div>
