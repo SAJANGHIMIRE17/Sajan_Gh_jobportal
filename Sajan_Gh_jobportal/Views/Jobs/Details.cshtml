@@ -45,8 +45,16 @@
                 }
                 else
                 {
-                    @* APPLY BUTTON: replaced in Sprint 4 *@
-                    <a class="btn btn-primary w-100 disabled" href="#">Apply now</a>
+                    if (User.IsInRole("JobSeeker"))
+                    {
+                        <a class="btn btn-primary w-100" asp-controller="Applications" asp-action="Apply"
+                           asp-route-jobId="@Model.Id">Apply now</a>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary mb-0">Only job seeker accounts can apply for jobs.</div>
+                    }
+
                 }
             </div>
         </div>

@@ -1,0 +1,60 @@
+﻿@model Sajan_Gh_jobportal.Models.ViewModels.ApplyViewModel
+@{
+    ViewData["Title"] = "Apply for " + Model.JobTitle;
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <a asp-controller="Jobs" asp-action="Details" asp-route-id="@Model.JobId" class="small">&larr; Back to the job</a>
+            <h3 class="mt-2">Apply for @Model.JobTitle</h3>
+            <p class="text-muted">@Model.CompanyName</p>
+
+            @if (Model.AlreadyApplied)
+            {
+                <div class="alert alert-info">
+                    You have already applied for this job.
+                    <a asp-action="MyApplications">See my applications</a>
+                </div>
+            }
+            else if (!Model.IsOpen)
+            {
+                <div class="alert alert-secondary">This job is closed, so applications are not accepted.</div>
+            }
+            else
+            {
+                <form method="post" enctype="multipart/form-data" asp-action="Apply" class="panel">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <input type="hidden" asp-for="JobId" />
+
+                    <div class="mb-3">
+                        <label asp-for="CoverNote" class="form-label"></label>
+                        <textarea asp-for="CoverNote" rows="5" class="form-control"></textarea>
+                        <span asp-validation-for="CoverNote" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CvFile" class="form-label"></label>
+                        <input asp-for="CvFile" type="file" class="form-control" accept=".pdf,.doc,.docx" />
+                        <div class="form-text">
+                            @if (Model.HasProfileCv)
+                            {
+                                <span>The CV saved on your profile will be used if you do not upload a new one.</span>
+                            }
+                            else
+                            {
+                                <span>You have no CV on your profile yet, so please upload one here.</span>
+                            }
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Send application</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

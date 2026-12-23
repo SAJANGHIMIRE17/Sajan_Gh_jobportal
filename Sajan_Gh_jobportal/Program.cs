@@ -38,6 +38,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<ICompanyService, CompanyService>();
+builder.Services.AddScoped<ICvStorage, CvStorage>();
+builder.Services.AddScoped<IApplicationService, ApplicationService>();
+builder.Services.AddScoped<ISeekerProfileService, SeekerProfileService>();
+
 
 
 var app = builder.Build();

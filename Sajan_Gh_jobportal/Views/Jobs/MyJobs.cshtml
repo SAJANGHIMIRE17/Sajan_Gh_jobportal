@@ -66,7 +66,8 @@
                             <td>@job.City</td>
                             <td>@job.Deadline.ToString("dd MMM yyyy")</td>
                             <td>@job.StatusText</td>
-                            <td>@job.ApplicationCount</td>
+                            <td><a asp-controller="Applications" asp-action="Dashboard" asp-route-jobId="@job.Id">@job.ApplicationCount</a></td>
+
                             <td class="text-end text-nowrap">
                                 <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@job.Id">Edit</a>
                                 @if (job.IsOpenNow)

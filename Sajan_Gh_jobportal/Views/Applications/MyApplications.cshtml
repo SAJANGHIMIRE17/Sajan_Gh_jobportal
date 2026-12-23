@@ -1,0 +1,41 @@
+﻿@model List<Sajan_Gh_jobportal.Models.ViewModels.MyApplicationRow>
+@{
+    ViewData["Title"] = "My applications";
+}
+
+<div class="container">
+    <h3 class="mb-3">My applications</h3>
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success">@TempData["Message"]</div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            You have not applied for any job yet.<br />
+            <a asp-controller="Jobs" asp-action="Index">Browse jobs</a>
+        </div>
+    }
+    else
+    {
+        <div class="panel table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Job</th><th>Company</th><th>City</th><th>Applied on</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td><a asp-controller="Jobs" asp-action="Details" asp-route-id="@a.JobId">@a.JobTitle</a></td>
+                            <td>@a.CompanyName</td>
+                            <td>@a.City</td>
+                            <td>@a.AppliedAt.ToString("dd MMM yyyy")</td>
+                            <td><span class="chip">@a.StatusText</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

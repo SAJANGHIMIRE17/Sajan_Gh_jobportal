@@ -25,12 +25,16 @@
                             @* PROVIDER LINKS *@
                             <li class="nav-item"><a class="nav-link" asp-controller="Jobs" asp-action="MyJobs">My jobs</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="Company" asp-action="Profile">Company profile</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Applications" asp-action="Dashboard">Applications</a></li>
 
                         }
 
                         @if (User.IsInRole("JobSeeker"))
                         {
                             @* SEEKER LINKS *@
+                            <li class="nav-item"><a class="nav-link" asp-controller="Applications" asp-action="MyApplications">My applications</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Seeker" asp-action="Profile">My profile</a></li>
+
                         }
 
                         @if (User.IsInRole("Admin"))
