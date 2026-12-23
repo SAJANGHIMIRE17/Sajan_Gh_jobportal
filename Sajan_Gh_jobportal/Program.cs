@@ -1,3 +1,4 @@
+using Sajan_Gh_jobportal.Services.Payments;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Sajan_Gh_jobportal.Data;
@@ -42,6 +43,14 @@ builder.Services.AddScoped<ICvStorage, CvStorage>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<ISeekerProfileService, SeekerProfileService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+// Payment: the service only knows IPaymentGateway. Khalti is plugged in here.
+builder.Services.AddHttpClient<IPaymentGateway, KhaltiPaymentGateway>(client =>
+{
+    var baseUrl = builder.Configuration["Khalti:BaseUrl"] ?? "https://dev.khalti.com/api/v2/";
+    if (!baseUrl.EndsWith("/")) baseUrl += "/";
+    client.BaseAddress = new Uri(baseUrl);
+});
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 
 

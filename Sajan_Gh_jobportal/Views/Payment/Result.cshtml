@@ -1,0 +1,40 @@
+﻿@using Sajan_Gh_jobportal.Models.Enums
+@model Sajan_Gh_jobportal.Models.ViewModels.PaymentResultViewModel
+@{
+    ViewData["Title"] = "Payment result";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="panel text-center">
+                @if (Model.Outcome == PaymentOutcome.Completed)
+                {
+                    <h3 class="text-success">Payment successful</h3>
+                    <p>@Model.Message</p>
+                    if (Model.PlanName != null)
+                    {
+                        <p class="mb-1"><strong>@Model.PlanName</strong> membership</p>
+                    }
+                    if (Model.EndsAt.HasValue)
+                    {
+                        <p class="text-muted">Valid until @Model.EndsAt.Value.ToString("dd MMM yyyy")</p>
+                    }
+                    <a class="btn btn-primary" asp-controller="Jobs" asp-action="MyJobs">Go to my jobs</a>
+                }
+                else if (Model.Outcome == PaymentOutcome.Pending)
+                {
+                    <h3 class="text-warning">Waiting for confirmation</h3>
+                    <p>@Model.Message</p>
+                    <a class="btn btn-primary" asp-action="Return" asp-route-pidx="@Model.Pidx">Check again</a>
+                }
+                else
+                {
+                    <h3 class="text-danger">Payment not completed</h3>
+                    <p>@Model.Message</p>
+                    <a class="btn btn-primary" asp-controller="Membership" asp-action="Plans">Back to plans</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
